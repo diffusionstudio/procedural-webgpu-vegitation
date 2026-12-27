@@ -1,5 +1,7 @@
 {
   "name": "ravine",
+  "author": "DIffusion Studio Inc.",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "build": "cargo build --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir public/pkg target/wasm32-unknown-unknown/release/ravine.wasm && node bundle.mjs",
