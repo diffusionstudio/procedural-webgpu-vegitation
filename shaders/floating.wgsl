@@ -53,7 +53,7 @@ struct Flotsam {
     x:f32, span:f32, z:f32, direction:u32, tint:u32, shape:u32,
 }
 struct DriftMap {
-    leaves:array<Flotsam,136>,
+    leaves:array<Flotsam,192>,
     heads:array<u32,16384>,
     links:array<vec2u>,
 }

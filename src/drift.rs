@@ -7,7 +7,8 @@ use crate::{
     mesh::{LITTER, Vertex},
 };
 
-pub const COUNT: usize = 136;
+pub const COUNT: usize = 192;
+const WHOLE_LEAVES: usize = 56;
 const COLS: usize = 64;
 const ROWS: usize = 256;
 const SLOTS: usize = COLS * ROWS;
@@ -124,7 +125,7 @@ impl Drift {
         let mut rng = Rng(SEED + 873);
         let mut litter = Vec::with_capacity(COUNT);
         for i in 0..COUNT {
-            let size = if i < 31 {
+            let size = if i < WHOLE_LEAVES {
                 rng.range(0.046, 0.126)
             } else {
                 rng.range(0.006, 0.031)
@@ -132,19 +133,19 @@ impl Drift {
             let mut p = v(0., 0., -7.);
             for _ in 0..32 {
                 let q = v(rng.range(-2.51, 2.38), 0., rng.range(-21.11, 7.36));
-                if wet(q, rock, size * 0.68) {
+                if wet(q, rock, size * 0.721) {
                     p = q;
                     break;
                 }
             }
-            let amber = v(0.693, 0.303, 0.024);
             let bark = v(0.107, 0.045, 0.007);
-            let amber = if i % 3 == 0 {
-                amber
-            } else {
-                v(0.33, 0.21, 0.063)
+            let pigment = match i % 6 {
+                0 | 3 => v(0.693, 0.303, 0.024),
+                1 if i < WHOLE_LEAVES => v(0.31, 0.415, 0.054),
+                _ => v(0.33, 0.21, 0.063),
             };
-            let tint = bark.lerp(amber, rng.unit().powi(2));
+            let age = rng.unit();
+            let tint = bark.lerp(pigment, if i < WHOLE_LEAVES { age } else { age * age });
             litter.push(Leaf {
                 p,
                 velocity: V::ZERO,

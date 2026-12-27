@@ -83,12 +83,14 @@ const gasStart=first+3072u*8u;
 }
 fn particleAt(i:u32,index:u32)->Drop{
     let seepStart=gasStart+arrayLength(&bubbles)-largeBubbles;
-    let seep=index>=seepStart;
     let reboundStart=seepStart+5u*arrayLength(&seeps);
-    let rebound=index>=reboundStart;
+    let risingStart=reboundStart+arrayLength(&flights);
+    let rising=index>=risingStart;
+    let seep=index>=seepStart && !rising;
+    let rebound=index>=reboundStart && !rising;
     let secondary=seep && index-seepStart>=arrayLength(&seeps);
     if(index>=35800u && index<35800u+largeBubbles){return capParticle(i,index-35800u);}
-    let seed=f32(select(index,index-seepStart,seep));
+    let seed=f32(index-select(select(0u,seepStart,seep),risingStart,rising));
     let time=g.eye.w;
     let a=hash(vec2f(seed,2.));
     let b=hash(vec2f(seed,33.));
@@ -97,7 +99,8 @@ fn particleAt(i:u32,index:u32)->Drop{
     let offset=vec2f(hash(vec2f(seed,7.)),hash(vec2f(seed,76.)))-0.5;
     let rapid=index>=71800u && index<gasStart;
     let bubble=index>=26000u && !rapid && !seep;
-    let plume=index>=gasStart && !seep;
+    let plume=index>=gasStart && index<seepStart;
+    let gas=plume || rising;
     var p:vec3f;
     var velocity:vec3f;
     var radius:f32;
@@ -110,7 +113,44 @@ fn particleAt(i:u32,index:u32)->Drop{
     var clarity=1.;
     var previous=vec3f(0.);
 
-    if(rebound){
+    if(rising){
+        // A pocket in the gravel releases a handful of bubbles in quick
+        // succession. Start below the bed, letting its depth hide the rise
+        // until each bubble clears the local sand or rock.
+        let family=f32((index-risingStart)/5u);
+        let source=vec2f(-2.87,-21.2)+vec2f(5.31,27.7)*
+            vec2f(hash(vec2f(family,13.4)),hash(vec2f(family,49.8)));
+        let size=hash(vec2f(family,8.2));
+        let speed=0.162+0.133*size;
+        let cycle=fract(hash(vec2f(family,22.7))+time*speed/3.62-0.114*sq(phase));
+        let lift=3.62*cycle;
+        let drift=vec2f(0.083*sin(source.y*1.7),0.104+0.067*cos(source.x*2.9))+0.084*offset;
+        let frequency=2.1+2.7*a;
+        let sway=dir(6.283*c+time*frequency);
+        let wobble=0.004+0.012*size;
+        let xz=source+drift*lift+wobble*sway;
+        p=vec3f(xz.x,lift-3.54,xz.y);
+        let dist=distance(p,g.eye.xyz);
+        if(dist>8.2 || p.y>0.045){
+            var empty:Drop;
+            empty.pos=vec4f(0.,0.,-1.,1.);
+            return empty;
+        }
+        let lateral=drift*speed+wobble*frequency*vec2f(-sway.y,sway.x);
+        velocity=vec3f(lateral.x,speed,lateral.y);
+        radius=(0.0017+0.0058*sq(size))*(0.59+0.63*a)*pow(1.-0.097*p.y,-1./3.);
+        ratio=1.-0.27*ramp(0.001,0.008,radius);
+        pole=normalize(velocity);
+        var depth=-p.y;
+        if(depth<0.08){depth+=surfaceHeight(xz);}
+        opacity=(0.84+0.24*b)*ramp(0.,0.06,depth)*ramp(0.,0.12,lift);
+        let focus=waveBundle(p);
+        let entry=vec3f(focus.x,0.049,focus.y);
+        let sun=sunVisibility(entry)*clamp(focus.z,0.,3.);
+        clarity=sat(0.28+0.47*skyLight(entry)+0.58*sun);
+        opening=normalize(mix(vec3f(0.,1.,0.),normalize(entry-p),sat(sun)));
+        color=vec3f(0.65,0.93,1.)*(0.78+1.24*clarity+0.69*sun)*exp(-0.25*depth);
+    }else if(rebound){
         // A bead leaving the wall can outlive its primary arc. The
         // earlier impact is still active until the next impact arrives.
         let drop=flights[index-reboundStart];
@@ -356,8 +396,8 @@ fn particleAt(i:u32,index:u32)->Drop{
 
     let clip=g.vp*vec4f(p,1.);
     let uv=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(1,1),vec2f(-1,1),vec2f(-1,-1))[i];
-    let shed=index<26000u || (index>=71800u && !plume);
-    let relative=select(velocity,velocity-g.motion.xyz,shed || plume);
+    let shed=index<26000u || (index>=71800u && !gas);
+    let relative=select(velocity,velocity-g.motion.xyz,shed || gas);
     let dt=uvOf(g.vp*vec4f(p+relative*shutter,1.))-uvOf(clip);
     let axis=normalize(dt*g.res.xy+vec2f(0.0001,0.));
     let streak=length(dt*g.res.xy);
@@ -368,13 +408,13 @@ fn particleAt(i:u32,index:u32)->Drop{
     let coc=0.00297*g.res.y*0.866*abs(1./max(0.113,dist)-0.25);
     let spread=sqrt(size*size+0.69+coc*coc);
     let lens=sqrt(size*size+0.59+sq(0.526*coc));
-    let rad=select(select(clamp(size,0.73,8.),min(46.,lens),plume),min(22.,spread),shed);
+    let rad=select(select(clamp(size,0.73,8.),min(46.,lens),gas),min(22.,spread),shed);
     let elong=rad+min(43.,0.5*streak);
     var across=rad;
     var along=elong;
     var tensor=vec3f(0.);
     var tilt=vec2f(0.);
-    if(plume && ratio<0.99999){
+    if(gas && ratio<0.99999){
         // Resolve the bubble in its own frame. Use a and a*q for the
         // equatorial and polar radii, with a^3*q = volume radius^3.
         // Coordinates in the fragment stage are measured in units of a.
@@ -395,7 +435,7 @@ fn particleAt(i:u32,index:u32)->Drop{
     let coverage=select(resolved*mix(resolved,1.,ramp(0.07,0.623,size)),resolved,bubble || rapid || index%5u<3u);
     if(shed){
         opacity*=focal*sat(sq(size/rad))*min(1.,86./max(1.,streak))*1.38;
-    }else if(plume){
+    }else if(gas){
         opacity*=focal*sat(1.26*sq(size/rad));
     }else{
         opacity*=focal*coverage*min(1.,sqrt(3.1*rad/elong));
@@ -417,7 +457,7 @@ fn particleAt(i:u32,index:u32)->Drop{
         }
     }
     let dropKind=select(-1.,-2.,secondary);
-    let kind=select(select(select(0.,dropKind,shed),1.,bubble),2.+0.41*sat(size/rad),plume);
+    let kind=select(select(select(0.,dropKind,shed),1.,bubble),2.+0.41*sat(size/rad),gas);
     let toward=select(opening,normalize(vec3f(0.19,1.,0.43)),shed);
     let mu=dot((p-g.eye.xyz)/max(0.01,dist),toward);
     if(shed){tilt.x=sat(size/rad);}

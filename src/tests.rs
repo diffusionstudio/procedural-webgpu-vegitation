@@ -292,6 +292,17 @@ fn validate_wgsl() {
         };
         let module = naga::front::wgsl::parse_str(&code)
             .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&code)));
+        // The cell heads immediately follow the fixed array of leaf instances.
+        for (_, ty) in module.types.iter() {
+            if ty.name.as_deref() == Some("DriftMap")
+                && let naga::TypeInner::Struct { members, .. } = &ty.inner
+            {
+                assert_eq!(
+                    members[1].offset as usize,
+                    crate::drift::COUNT * std::mem::size_of::<crate::mesh::Vertex>()
+                );
+            }
+        }
         // Check shared storage records in every writer and reader.
         // A stale stride would also silently change arrayLength().
         for (structure, expected) in [

@@ -2113,14 +2113,15 @@ impl Renderer {
                         pass.draw(0..6, 84200..99440);
                     }
                 }
+                // One descending drop and up to four satellites
+                // from the collar and central rebound at landing.
+                let seeps = aeration::DROPS + aeration::BUBBLES;
+                let rebounds = seeps + 5 * self.seep_sites;
+                let rising = rebounds + crate::contacts::COUNT;
                 if c.eye.y > -0.19 {
-                    let start = aeration::DROPS + aeration::BUBBLES;
-                    // One descending drop and up to four satellites
-                    // from the collar and central rebound at landing.
-                    let end = start + 5 * self.seep_sites;
-                    pass.draw(0..6, start..end);
+                    pass.draw(0..6, seeps..rebounds);
                     if distance.abs() < 8.6 {
-                        pass.draw(0..6, end..end + crate::contacts::COUNT);
+                        pass.draw(0..6, rebounds..rising);
                     }
                 }
                 // A vertical ascent or a wide lens can see over either lip.
@@ -2128,6 +2129,8 @@ impl Renderer {
                 pass.draw(0..6, jumps::RAPIDS.start..jumps::FEEDER.end);
                 if c.eye.y < 0.19 {
                     pass.draw(0..6, 26000..35800);
+                    // Small releases of air along the submerged channel.
+                    pass.draw(0..6, rising..rising + 640 * 5);
                     if show_bubbles {
                         pass.set_pipeline(&programs.bubbles);
                         self.order.draw(&mut pass);
