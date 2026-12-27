@@ -1,12 +1,12 @@
 # Ravine
 
-A procedural first-person rainforest pool running in a WebGPU canvas. The two golden PNGs are composition references. The menu uses a 1920 × 1080 WebP captured from the scene with a 40px CSS blur. Geometry, surface detail, light probes and animation are generated locally.
+Ravine is a real-time WebGPU waterfall demo. Fly to the lip of the falls, follow the spray down into the pool, then dive beneath the foam to watch bubbles rise through the current.
 
-## Run
+Rust compiled to WebAssembly generates the limestone cliffs, riverbed and rainforest in your browser. On the GPU, a shallow-water simulation drives the sheets of water spilling over the edge. A 3D flow simulation carries bubbles through the plunge pool below.
 
-For an existing build, open [target/Ravine.html](target/Ravine.html) directly in Chrome with hardware acceleration enabled. This standalone version also works offline. If your browser restricts WebGPU on local files, use the loopback server below.
+## Run locally
 
-Use a current stable Rust toolchain, Node.js and the wasm-bindgen CLI matching Cargo.lock. On a fresh machine, run the following from the project directory.
+You'll need Rust (via rustup), Node.js and a browser with hardware-accelerated WebGPU.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -14,63 +14,11 @@ cargo install wasm-bindgen-cli --version 0.2.129 --locked
 npm start
 ```
 
-Open [the local scene](http://127.0.0.1:5173/) in a WebGPU-enabled browser with hardware acceleration. The menu shows a blurred preview while the scene loads automatically. The bar advances as each stage finishes. Generation and shader compilation can take tens of seconds. Select **Enter scene** when the first frame is ready.
+Open [Ravine](http://127.0.0.1:5173/) and select **Enter scene** once loading finishes. The build also creates `target/Ravine.html` for offline use in Chrome.
 
-- `npm start` or `npm run dev` builds the release WASM and starts the loopback server. Set `PORT` to change the port.
-- `npm run build` generates the site under `public/` and the single-file build in `target/Ravine.html`. Reload the tab to pick up changes.
-- `npm run serve` serves an existing build. For static hosting, serve `public/` over HTTPS with the `.wasm` MIME type set to `application/wasm`.
-- `npm test` runs the Rust movement, mesh and WGSL validation tests. No npm dependencies are required.
+## Controls
 
-## Explore
-
-| Input | Action |
-| --- | --- |
-| Mouse | Look around. With the pointer free, move to an edge to keep turning and move back inward to stop. |
-| Left-click the scene | Capture the pointer for unrestricted mouse movement |
-| Escape | Pause and return to the menu, releasing the pointer. Select **Resume** to continue from the same position. |
-| Up / Down | Fly forward / backward along the viewing direction |
-| Left / Right | Strafe |
-| Space | Rise vertically |
-| Shift, C or Control | Descend vertically |
-
-WASD also works. The camera coasts to a hover when you release the keys. Aim down and hold Up to dive, or hold Shift to descend while looking straight ahead. Flight continues underwater with slightly more drag. Reload to return to the opening view.
-
-Try flying straight toward the falls, rising to the lip, then diving into the bubbles. Turn toward the right bank on the way in to explore the arch. The flight area extends 23.56 m toward the falls, 5.6 m toward the rapids and 6.15 m above the still water. Terrain and trunks limit the path within that volume.
-
-## Resolution
-
-The renderer starts with a 1920 × 1080 pixel budget and adjusts it based on GPU queue completion times and missed frames. On large enough displays, it keeps at least a 1280 × 720 budget. Faster GPUs can step up toward native resolution.
-
-Temporal reconstruction can produce a slightly larger output image. Render and display budgets are capped at 3840 × 2160 pixels at 16∶9. The canvas keeps the window's aspect ratio.
-
-For a fixed render height, open [720p](http://127.0.0.1:5173/?height=720), [1080p](http://127.0.0.1:5173/?height=1080), [1440p](http://127.0.0.1:5173/?height=1440) or [2160p](http://127.0.0.1:5173/?height=2160). This disables adaptive scaling and can lower frame rates substantially. Remove the query string to restore automatic resolution.
-
-## Implementation
-
-- `src/geology.rs` generates limestone from a warped signed distance field. The mesh follows the bedding and two sets of cross-joints in `src/joints.rs`. `src/relief.rs` subdivides the rock along those cuts. `src/spalls.rs` clips thin stone flakes against intersecting planes along the broken edges. The same fractures continue around ledges and below the waterline.
-- `src/cushion.rs` raises moss colonies into rounded cushions with drooping edges. `src/support.rs` locates roots on the finished triangles. `src/render/moss.rs` and `shaders/moss.wgsl` build whorls, feathered shoots and spore capsules from those roots. They share the grain, moisture and wear of the underlying bed. Spray encourages growth along the damp margins, while concentrated runoff scours the rock.
-- `src/flora/pockets.rs` selects planting sites by exposed area, moisture and space in open seams. Ferns turn away from the cliff to make room for their leaflets. `src/flora/tendrils.rs` and `src/flora/aerial.rs` drape groups of climbing stems over ledges and adjust the leaf stalks to clear the rock. Fine roots branch off, twist around the parent and then hang freely.
-- `src/flora/timber.rs` sweeps tapered centre lines and meshes the exterior of their union, including the collars at forks. Bark follows longitudinal growth and blends across joints. Broken limbs expose growth rings. `src/flora/flush.rs` adds leafy side shoots at branch nodes. `src/flora/tree_garden.rs` roots epiphytes in damp pockets on the bark.
-- `src/flora/current.rs` grows tape grass from runners among the gravel, stands of milfoil and broader leaves on the underwater shelves. On submerged walls the algae and the film beneath them share a growth field based on depth, shelter and exposure to the current.
-- `src/shelter.rs` measures clearance, upwind shelter and trunk thickness on a 25 cm grid. `shaders/gusts.wgsl` updates a shared displacement field each frame. Branches respond slowly, blades flutter at their tips and submerged plants bend in a separate downstream current. The main view, mirror, underwater window and direct sun use the same deformation. The renderer retains the previous field for motion vectors and shades bark in its rest coordinates.
-- `src/camera.rs` integrates a damped flight controller with a spherical collider. Constraints for rock, bed, trunks and larger stones allow sliding along surfaces. Smaller plants bend away from the lens.
-- `src/deposits/bed.rs` samples the finished gravel at intervals of about 4.5 mm. Pondweed takes root between cobbles. Driftwood settles at the lowest angle the stones can support. Submerged leaves flex over gaps and shade the gravel below them.
-- `src/render.rs` and `src/render/` group geometry into spatial cells. The main view keeps the same triangles as you approach. The upward view through the water uses the full rock and foliage geometry. The planar mirror uses simpler silhouettes. Depth maps from four sunlit gaps in the canopy and both sandy banks determine which leaves and rocks receive scattered light. The rock shader blends two projections of GPU-generated height, pigment and slope maps.
-- `src/lighting.rs` and `shaders/irradiance.wgsl` trace diffuse light through a four-level grid of rock, soil and foliage at startup. They record sky visibility and the colour of light arriving from different directions, including a second bounce. Time-averaged scattering from the falling water and the foam lights the recess cut into the west wall. Leaf shading samples both faces for reflection and transmission through the veins and tissue.
-- `shaders/hydraulics.wgsl` advances the feeder and rapids with a finite-volume shallow-water solver. A ring buffer records the discharge at the lip. The sheets in `src/water.rs` sample the velocity and turbulence from their time of departure. Neighbouring parcels determine the surface normal and local stretching. Their release coordinates travel with the water through the shading and motion passes. As they accelerate and stretch, slender streams break into drops that slow under air drag.
-- `shaders/jumps.wgsl` emits groups of droplets from breaking crests in both channels. The simulation keeps each drop’s position and velocity in a GPU buffer between frames. The drops respond to gravity and air drag until they fall back onto the moving water.
-- `shaders/opacity.wgsl` deposits water from the moving sheets into a 3D grid and integrates the light reaching each cell from both sides. A second grid follows the rebounding sheets and the shadows they cast. Light travels through the thickness of the main sheet along a refracted ray. The amount of entrained air and the bubble radius determine its attenuation. The free rims contract under surface tension and break into beads. The renderer records velocity with the optical depth of each layer for motion blur and temporal reconstruction.
-- `src/contacts.rs` builds a hierarchy over the displaced cliff triangles around the plunge pool. Both spray and short light paths at the water surface use `shaders/cliff.wgsl` to find the nearest triangle. This lets a shelf outside the camera view block a reflection. For those hits, the renderer samples the main and mirrored views according to depth agreement, falling back to the light probe at the foot of the falls. `shaders/strikes.wgsl` traces the spray between simulation frames. At the first impact, the normal component of velocity, drop radius and surface tension determine whether a smaller bead breaks away. Both the particle pass and the wave solver read that contact and its subsequent landing.
-- `src/seepage.rs` routes spray and groundwater downhill over the cliff triangles. Drops fall from overhangs along parabolic paths. Intersections with displaced rock feed runoff on the receiving ledge. `shaders/flight.wgsl` synchronizes falling drops with their landings. `shaders/impulse.wgsl` computes a circular wave response from gravity, surface tension and viscosity. `shaders/rings.wgsl` accumulates the impacts in three local fields below the falls and the limestone shelves. A finer surface mesh resolves the depression and rebound.
-- `shaders/plunge.wgsl` models impact waves and foam transport. In the 12 m reach downstream, a separate grid tracks the surface current, foam and its age at 60 Hz. Two overlapping maps carry the fine films along the same paths. Older films drain and break up under shear, opening gaps that expose the water underneath. `src/render/aeration.rs` runs a local 3D flow simulation in the plunge pool. It projects the velocity field against submerged rock and moves bubbles with drag and buoyancy. Bubbles reaching the surface leave caps that drift with the current.
-- `src/drift.rs` moves the floating leaves with the current and the wake of the lens in the water. As the leaves touch, the smaller ones give way. A spatial index shares their position and orientation with `shaders/floating.wgsl`. The two sides of each blade curl independently. Wet sections bend the surface normal over a capillary length. From below, the wet patch remains visible at angles where open water reflects the bottom. Short reflected rays find the underside of a curling leaf or its stem before sampling the forest.
-- `shaders/entrain.wgsl` models a bubble as an oblate spheroid. Water pressure changes its volume. Surface tension and relative flow control how it flattens and oscillates. `shaders/bubble_light.wgsl` accumulates the projected area of up to 460,800 moving bubbles on a finer grid. It estimates how much light reaches the plume from above and how much scatters back from below. When the top of a deformed bubble reaches a wave, the solver can transfer it to a drifting surface cap. Its upper film and submerged bowl meet at a common rim. The upper film has twice the curvature radius of the lower interface. Scaling both radii together preserves the volume. A ray entering the pocket can leave through the dome or through the submerged sphere. The renderer follows one internal reflection as well as direct transmission. `shaders/order.wgsl` groups the visible bubbles into 4,096 distance intervals for back-to-front blending. `shaders/drops.wgsl` traces reflection and refraction at both curved interfaces of larger bubbles, sampling the riverbed, surface foam and canopy through the surrounding water.
-- `src/shelf.rs` measures the depth under the ripples from the rapids. Two frequency bands match the local phase and group speeds of waves in that depth. `shaders/shelf.wgsl` advances them at 60 Hz with shared flux across neighbouring cells and reflecting boundaries at solid rock. This lets a wave slow over a sandbar, bend around the end of a ledge and interfere with returning crests. `shaders/waves.wgsl` reconstructs their heights and velocities and adds shorter waves. The pool mesh resolves the longer capillary waves. Shorter ones tilt the reflection and distort the waterline at the lens. The reflected view also integrates the moving spray between each ripple and the waterfall.
-- `shaders/caustics.wgsl` follows sunlight through the waves. Two overlapping grids span 4 m and 9.6 m around the camera. Each tracks the energy of 589,824 refracted rays at 16 depths. Light from crossing rays adds together on submerged rocks, plants and sediment. Further away, the renderer estimates the spread of each bundle from its derivatives.
-- `shaders/plunge.wgsl` also follows 256 points around each rising splash rim. Tension depends on curvature and local radius. The solver finds the crests of the capillary wave and transfers liquid and momentum from the thinning necks into drops. Each drop oscillates along its original axis at a frequency set by its size. `shaders/water.wgsl` traces transmitted light and internal reflections through the larger drops. The composition pass softens nearby spray according to the lens aperture.
-- `shaders/compose.wgsl` combines planar reflections, refraction, underwater absorption, light shafts and aerated water. The mist follows the sun through gaps in the canopy. Each step absorbs and scatters light, stopping at the rock or moving water. The renderer uses the distance and spread of the scattered light to keep thin leaves and nearby spray in front of the beams. Light scattered into the water depends on the local sky visibility and diffuse lighting along each ray. This includes the view of the bed from above and the second leg of a ray reflecting off a wave from below. In the shaded cove, the same suspended sediment layer attenuates light on both sides of the interface. A separate upward view supplies the refracted sky and forest from below. At the lens, the glints and the height of the waterline follow the same capillary waves. At the waterline, short reflected and refracted rays test the depth of nearby rocks before sampling distant scenery. Both this view and the reflection use the rock and leaf lighting from the main view. They share `shaders/river.wgsl` for the falling water and foam, with thinner streams and spray blended over the background. Twelve probes capture light and distance along the feeder channel, rapids and falling jet. The renderer uses stored distances to correct parallax between views. Nearby spray refracts the resolved scene and spreads across the lens aperture independently of the background.
-- `src/lens.rs` tracks water on the lens during emergence. The moving surface intersects the curved lens port separately for each ray. Near the waterline, the lens gathers light from the foam and the view through clear water at different focus distances. The temporal pass uses cubic interpolation during flight. Bubbles retain their previous positions across simulation steps. The renderer tracks their coverage and movement separately from the scenery behind them. It rejects previous colours when parallax reveals another surface or a ray crosses the waterline. Exposure metering and lens effects finish each frame.
-
-## Limits
-
-The flight volume is bounded. Trunk and rock collisions use the underlying growth curves and terrain field. The direct sun follows moving stems and leaves, while the much finer moss shoots use local shading. Broad sky visibility and diffuse bounce lighting are computed once at startup. A small number of sources approximate light scattered through the canopy. The falls combine heightfields, ballistic motion and volumetric shading. Off-screen reflections and surfaces hidden behind other geometry are approximate, especially at grazing angles or when straddling the waterline. The renderer requires hardware WebGPU and several gigabytes of memory for world generation, meshes and frame buffers. Dense geometry and live foliage shadows can keep the frame rate well below 60 fps even at a lower resolution.
+- **Mouse** to look around. Click to capture the pointer.
+- **WASD** or **arrow keys** to move.
+- **Space** to rise and **Shift** to descend.
+- **Esc** to pause and return to the menu.
