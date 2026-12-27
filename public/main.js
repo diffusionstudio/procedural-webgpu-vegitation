@@ -112,10 +112,10 @@ async function start() {
     resize()
   })
   resize()
-  await progress(97, 'Rendering the first frame')
+  await progress(93, 'Rendering the first frame')
   // Shader compilation can continue after the first frame is submitted.
   while (!world.frame(1 / 60, 0, 0, 0, 0, 0)) await new Promise(requestAnimationFrame)
-  while (!world.latency_ms()) await new Promise(requestAnimationFrame)
+  while (world.frame_pending()) await new Promise(requestAnimationFrame)
   await progress(100, 'Scene ready')
 
   let animation
@@ -153,7 +153,11 @@ async function start() {
     animation = requestAnimationFrame(render)
   })
   addEventListener('keydown', e => {
-    if (!menu.hidden) return
+    if (!menu.hidden) {
+      // Holding Space to rise during a pause must not activate Resume.
+      if (e.repeat && e.code === 'Space') e.preventDefault()
+      return
+    }
     if (e.key === 'Escape') return pause()
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
     keys.add(e.code)

@@ -25,8 +25,8 @@ struct Varying{
 @vertex fn shadowLeaves(a:Vertex)->@builtin(position) vec4f{
     var p=a.p;
     if(g.light.w==2.){
-        let kind=u32(round(a.tint.a*255.))&7u;
-        p=solarPoint(p+blade(p,a.n.w,kind).shift);
+        let code=u32(round(a.tint.a*255.));
+        p=solarPoint(p+blade(p,a.n.w,code).shift);
     }
     return g.vp*vec4f(p,1.);
 }
@@ -117,7 +117,7 @@ fn projectPoint(p:vec3f)->vec4f{
 }
 @vertex fn geometry(a:Vertex)->Varying{
     let mat=round(a.tint.a*255.);
-    let movement=blade(a.p,a.n.w,u32(mat)&7u);
+    let movement=blade(a.p,a.n.w,u32(mat));
     let p=a.p+movement.shift;
     let n=normalize(a.n.xyz+cross(movement.turn,a.n.xyz));
     return Varying(projectPoint(p),p,n,vec4f(a.tint.rgb,mat),a.uv,movement.previous,movement.shift);

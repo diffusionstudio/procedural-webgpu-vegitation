@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert'
 
 const [html, preview, entry, bindings, wasm] = await Promise.all([
   readFile('public/index.html', 'utf8'),
-  readFile('public/preview.jpg'),
+  readFile('public/preview.webp'),
   readFile('public/main.js', 'utf8'),
   readFile('public/pkg/ravine.js'),
   readFile('public/pkg/ravine_bg.wasm')
@@ -20,6 +20,6 @@ const source = entry
 
 await mkdir('target', { recursive: true })
 const offline = html
-  .replace('./preview.jpg', () => `data:image/jpeg;base64,${preview.toString('base64')}`)
+  .replace('./preview.webp', () => `data:image/webp;base64,${preview.toString('base64')}`)
   .replace(tag, () => `<script type="module">\n${source}</script>`)
 await writeFile('target/Ravine.html', offline)

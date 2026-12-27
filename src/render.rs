@@ -1445,7 +1445,7 @@ impl Renderer {
             contents: bytemuck::cast_slice(&ground[0].seepage),
             usage: BufferUsages::STORAGE,
         });
-        progress(86, "Preparing the waterfall").await;
+        progress(78, "Preparing the waterfall").await;
         let strikes = strikes::Strikes::new(&d, inputs.uniform, &ground[0]);
         let rings = rings::Rings::new(&d, &q, &inputs, &seeps, &strikes.flights);
         let jumps = jumps::Jumps::new(&d, &inputs);
@@ -1496,8 +1496,9 @@ impl Renderer {
         let meter = meter::Meter::new(&d);
         let wash = wash::Wash::new(&d);
         let frames = Frames::new(&d, w, h, &config, &program.screen, &meter, &wash);
-        progress(91, "Uploading the landscape").await;
+        progress(80, "Uploading the landscape").await;
         let ground = ground.map(|layer| Batch::new(&d, layer, Subject::Terrain));
+        progress(85, "Uploading the forest").await;
         let moss = moss::Cushions::new(&d, std::mem::take(&mut leaves[1].shoots));
         let leaves = leaves.map(|layer| Batch::new(&d, layer, Subject::Leaf));
         let water = Batch::new(&d, crate::water::surfaces(), Subject::Flow);
@@ -1597,6 +1598,9 @@ impl Renderer {
     }
     pub fn latency_ms(&self) -> f32 {
         self.latency.load(Ordering::Relaxed) as f32 * 0.001
+    }
+    pub fn frame_pending(&self) -> bool {
+        self.pending.load(Ordering::Relaxed) > 0
     }
     #[cfg(feature = "probes")]
     pub fn cut(&mut self, time: f32) {

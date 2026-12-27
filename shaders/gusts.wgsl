@@ -35,7 +35,7 @@ fn gusts(@builtin(global_invocation_id) id:vec3u){
     let clear=ramp(0.057,0.815,site.r);
     let height=ramp(2.84,14.4,p.y);
     let sail=(0.556+0.444*site.g)*(0.872+0.128*height);
-    let suspended=(0.716+0.284*site.a)*clear;
+    let suspended=(0.24+0.76*site.a)*clear;
     let stiffness=site.b;
     let travel=down-g.breeze.w*t-0.182*p.y;
     let packet=0.5+0.5*sin(0.347*travel+0.41*sin(0.63*across+0.424*t));
@@ -43,12 +43,11 @@ fn gusts(@builtin(global_invocation_id) id:vec3u){
     let eddy=0.71*across+0.83*down+0.383*p.y-2.19*t;
     let slow=0.596*travel+0.336*sin(0.629*across-0.33*t);
     let front=0.846*travel+0.146*p.y+0.528*sin(eddy*0.76);
-    // Heavier stems carry a delayed, low-pass response. Higher modes
-    // remain in the leaf term to avoid distorting the parent wood.
-    let lag=0.368+0.439*stiffness;
-    let bend=0.188+0.622*sin(slow+lag)+0.317*sin(front+1.4*lag);
-    let sweep=0.42*sin(eddy+lag)+0.183*cos(0.62*across-0.763*t+slow*0.42);
-    let stroke=(0.017+0.164*height*height)*(1.-0.831*stiffness);
+    // Keep the phase nearly uniform across a crown. Local stiffness
+    // limits the excursion without twisting adjacent parts of a limb.
+    let bend=0.16+0.72*sin(0.31*travel+0.52*sin(0.38*across-0.24*t));
+    let sweep=0.23*cos(0.34*across+0.16*down-0.91*t);
+    let stroke=(0.004+0.052*height*height)*(1.-0.9*stiffness);
     let along=vec3f(g.breeze.y,0.037,g.breeze.z);
     let transverse=vec3f(g.breeze.z,0.074,-g.breeze.y);
     let offset=sail*surge*suspended*stroke*(along*bend+transverse*sweep);

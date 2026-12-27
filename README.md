@@ -1,6 +1,6 @@
 # Ravine
 
-A procedural first-person rainforest pool running in a WebGPU canvas. The two golden PNGs are composition references. The browser only loads HTML, JavaScript and WebAssembly. Geometry, surface detail, light probes and animation are generated locally.
+A procedural first-person rainforest pool running in a WebGPU canvas. The two golden PNGs are composition references. The menu uses a 1920 × 1080 WebP captured from the scene with a 40px CSS blur. Geometry, surface detail, light probes and animation are generated locally.
 
 ## Run
 
@@ -14,7 +14,7 @@ cargo install wasm-bindgen-cli --version 0.2.129 --locked
 npm start
 ```
 
-Open [the local scene](http://127.0.0.1:5173/) in a WebGPU-enabled browser with hardware acceleration. Initial generation and shader compilation can take tens of seconds, during which the canvas stays blank. There is no loading screen, menu or HUD.
+Open [the local scene](http://127.0.0.1:5173/) in a WebGPU-enabled browser with hardware acceleration. The menu shows a blurred preview while the scene loads automatically. The bar advances as each stage finishes. Generation and shader compilation can take tens of seconds. Select **Enter scene** when the first frame is ready.
 
 - `npm start` or `npm run dev` builds the release WASM and starts the loopback server. Set `PORT` to change the port.
 - `npm run build` generates the site under `public/` and the single-file build in `target/Ravine.html`. Reload the tab to pick up changes.
@@ -27,7 +27,7 @@ Open [the local scene](http://127.0.0.1:5173/) in a WebGPU-enabled browser with 
 | --- | --- |
 | Mouse | Look around. With the pointer free, move to an edge to keep turning and move back inward to stop. |
 | Left-click the scene | Capture the pointer for unrestricted mouse movement |
-| Escape | Release the pointer or stop an edge turn |
+| Escape | Pause and return to the menu, releasing the pointer. Select **Resume** to continue from the same position. |
 | Up / Down | Fly forward / backward along the viewing direction |
 | Left / Right | Strafe |
 | Space | Rise vertically |

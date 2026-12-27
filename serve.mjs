@@ -7,10 +7,10 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   const path = url.pathname === '/' ? '/index.html' : url.pathname
   try {
-    if (!/^\/(pkg\/)?[\w.-]+\.(html|js|wasm|jpg)$/.test(path)) throw Error()
+    if (!/^\/(pkg\/)?[\w.-]+\.(html|js|wasm|webp)$/.test(path)) throw Error()
     const file = await readFile(new URL('./public' + path, import.meta.url))
     res.writeHead(200, {
-      'Content-Type': {'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.jpg':'image/jpeg'}[extname(path)],
+      'Content-Type': {'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.webp':'image/webp'}[extname(path)],
       'Cache-Control':'no-cache'
     }).end(file)
   } catch {

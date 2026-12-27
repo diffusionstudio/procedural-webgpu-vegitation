@@ -34,16 +34,17 @@ async fn generate(
     let mut leaves = mesh::Mesh::sized(10_936_000, 13_220_000);
     stone.mesh(&mut ground);
     let count = ground.verts.len();
-    progress(12, "Carving the cliffs").await;
+    progress(8, "Carving the cliffs").await;
     stone.refine(&mut ground);
+    progress(15, "Fracturing the rock").await;
     ground.idx.reserve_exact(3 * 20_610_000 - ground.idx.len());
     spalls::fracture(stone, &mut ground);
     let rock_triangles = ground.idx.len() / 3;
-    progress(23, "Tracing the streams").await;
+    progress(20, "Tracing the streams").await;
     let support = support::Support::new(&ground);
     seepage::drain(stone, &support, &mut ground);
     let soil = geology::soil(&mut ground);
-    progress(32, "Growing the canopy").await;
+    progress(24, "Growing the canopy").await;
     let mut forest = flora::Grove::new(stone, &mut ground, &mut leaves, soil, &support);
     forest.canopy();
     forest.colonize(count);
@@ -54,19 +55,20 @@ async fn generate(
     // Keep the canopy, cliff vegetation and streambed in independent
     // batches below the 256 MiB guaranteed WebGPU buffer size.
     let crown = std::mem::replace(forest.leaves, mesh::Mesh::sized(10_770_000, 14_170_000));
-    progress(41, "Planting the banks").await;
+    progress(34, "Planting the banks").await;
     forest.cliff_garden();
     forest.ledges(rock_triangles);
     forest.pockets(rock_triangles);
     forest.rain_roots();
     forest.crevices(rock_triangles);
+    progress(41, "Growing the understory").await;
     forest.cushions(rock_triangles);
     forest.periphyton(rock_triangles);
     forest.understory();
     forest.rain_fringe();
     forest.talus_colony();
     let mut banks = std::mem::replace(forest.leaves, mesh::Mesh::sized(10_826_000, 14_260_000));
-    progress(50, "Shaping the riverbed").await;
+    progress(48, "Shaping the riverbed").await;
     forest.water_moss(rock_triangles);
     forest.shelf_plants(rock_triangles);
     let start = forest.wood.idx.len();
@@ -76,14 +78,14 @@ async fn generate(
     forest.streambed(&mut gravel, &mut cover);
     drop(gravel);
     let water = std::mem::replace(forest.leaves, mesh::Mesh::sized(3_741_000, 4_862_000));
-    progress(59, "Growing the forest").await;
+    progress(56, "Growing the forest").await;
     forest.flush();
     forest.timber.wounds(stone);
     forest.timber.colliders(&mut forest.wood.stems);
     let timber = forest.timber.surface();
     forest.tree_garden(&timber, &mut banks.shoots);
     let mut layers = [crown, banks, water, leaves];
-    progress(66, "Shading the forest").await;
+    progress(71, "Shading the forest").await;
     deposits::occlude(stone, &mut ground, &mut layers);
     ([ground, timber], layers, cover)
 }
@@ -111,11 +113,14 @@ mod browser {
     impl Ravine {
         pub async fn create(
             canvas: HtmlCanvasElement,
-            on_progress: js_sys::Function,
+            on_progress: Option<js_sys::Function>,
         ) -> Result<Ravine, JsValue> {
             console_error_panic_hook::set_once();
             // Yield between batches so the menu can paint during CPU generation.
             let progress = async |percent: u8, stage: &'static str| {
+                let Some(on_progress) = &on_progress else {
+                    return;
+                };
                 let paint = on_progress
                     .call2(&JsValue::UNDEFINED, &percent.into(), &stage.into())
                     .unwrap_throw();
@@ -130,7 +135,7 @@ mod browser {
             let camera = Camera::in_gorge(&mut ground[0]);
             let field = crate::lighting::voxelize(&stone, ground.each_ref(), &leaves);
             let channel = crate::hydraulics::bathymetry(&stone);
-            progress(80, "Preparing the water").await;
+            progress(76, "Preparing the water").await;
             let gfx = Renderer::new(
                 canvas,
                 ground,
@@ -158,6 +163,9 @@ mod browser {
         }
         pub fn latency_ms(&self) -> f32 {
             self.gfx.latency_ms()
+        }
+        pub fn frame_pending(&self) -> bool {
+            self.gfx.frame_pending()
         }
         // Only compiled in visual regression builds. No camera shortcuts or
         // test data enter the release module.
