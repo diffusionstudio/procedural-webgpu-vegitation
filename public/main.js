@@ -3,12 +3,10 @@ const menu = document.querySelector('main')
 const button = menu.querySelector('button')
 const loading = document.querySelector('#loading')
 const track = loading.querySelector('.track')
-const resolution = [360, 432, 504, 576, 648, 720, 864, 1080, 1296, 1440, 1800, 2160]
-const preferences = new URLSearchParams(location.search)
-const prioritizeMotion = preferences.get('fps') === '60'
-const baseline = resolution.indexOf(prioritizeMotion ? 720 : 1080)
-const minimum = prioritizeMotion ? 0 : resolution.indexOf(720)
-const fixed = Number(preferences.get('height'))
+const resolution = [720, 864, 1080, 1296, 1440, 1800, 2160]
+const baseline = resolution.indexOf(1080)
+const targetMs = 30
+const fixed = Number(new URLSearchParams(location.search).get('height'))
 const manual = Number.isInteger(fixed) && fixed >= 240 && fixed <= 2160
 const sensitivity = 0.003
 const edgeSpeed = 2.4 // radians per second at the viewport boundary
@@ -42,8 +40,6 @@ function resize() {
   world?.resize(w, h, Math.min(1, Math.sqrt(budget / (w * h))))
 }
 
-// The default keeps fine detail in demanding views. The 60 Hz profile
-// trades resolution for shorter frames and can go below 720p.
 function sampleLoad(queued, dt) {
   if (manual) return
   if (settle) {
@@ -53,8 +49,7 @@ function sampleLoad(queued, dt) {
   const cost = Math.min(world.latency_ms(), 80)
   // A dive into spray can fill the queue in a fraction of a second.
   // Spend the reserve early during bursts, but ignore isolated stalls.
-  const target = prioritizeMotion ? 16.67 : 30
-  const delta = queued === 0 || dt * 1000 > 1.56 * target ? 2.4 : cost > 1.74 * target ? 1.5 : cost > 1.43 * target ? 1 : -0.81
+  const delta = queued === 0 || dt * 1000 > 1.56 * targetMs ? 2.4 : cost > 1.74 * targetMs ? 1.5 : cost > 1.43 * targetMs ? 1 : -0.81
   pressure = Math.max(0, pressure + delta)
   samples++
   total += cost
@@ -65,12 +60,12 @@ function sampleLoad(queued, dt) {
   const ms = total / samples
   const native = innerWidth * innerHeight * devicePixelRatio ** 2
   const fps = (samples - late) / elapsed
-  const headroom = prioritizeMotion ? fps > 58 && ms < (tier < baseline ? 13.9 : 10.1) : fps > 44 && ms < 17.4
+  const headroom = fps > 44 && ms < 17.4
   spare = headroom ? spare + 1 : 0
   const old = tier
-  if (tier > minimum && (burst || fps < (prioritizeMotion ? 56 : 30) || ms > target * 1.19)) {
-    while (tier > minimum && pixels(resolution[tier - 1]) >= native) tier--
-    tier = Math.max(minimum, tier - (ms > 1.92 * target ? 2 : 1))
+  if (tier > 0 && (burst || fps < 30 || ms > targetMs * 1.19)) {
+    while (tier > 0 && pixels(resolution[tier - 1]) >= native) tier--
+    tier = Math.max(0, tier - (ms > 1.92 * targetMs ? 2 : 1))
   } else if (spare >= (tier < baseline ? 2 : 3) && tier + 1 < resolution.length && pixels(resolution[tier]) < native) {
     tier++
   }
@@ -79,7 +74,7 @@ function sampleLoad(queued, dt) {
     settle = 10
     resize()
   }
-  if (tier === minimum) pressure = 0
+  if (tier === 0) pressure = 0
   late = total = samples = elapsed = 0
 }
 

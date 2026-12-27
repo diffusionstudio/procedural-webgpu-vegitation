@@ -39,9 +39,9 @@ Try flying straight toward the falls, rising to the lip, then diving into the bu
 
 ## Resolution
 
-The [default view](http://127.0.0.1:5173/) favors detail. It starts with a 1920 × 1080 pixel budget and keeps at least a 1280 × 720 budget when the display is large enough. A [motion profile](http://127.0.0.1:5173/?fps=60) starts at 720p and can scale lower to aim for 60 frames per second.
+The renderer starts with a 1920 × 1080 pixel budget and adjusts it based on GPU queue completion times and missed frames. On large enough displays, it keeps at least a 1280 × 720 budget. Faster GPUs can step up toward native resolution.
 
-Both profiles use GPU queue completion times and missed frames to adjust the budget. Faster GPUs can step up toward native resolution. Temporal reconstruction can produce a slightly larger output image. Render and display budgets are capped at 3840 × 2160 pixels at 16∶9. The canvas keeps the window's aspect ratio.
+Temporal reconstruction can produce a slightly larger output image. Render and display budgets are capped at 3840 × 2160 pixels at 16∶9. The canvas keeps the window's aspect ratio.
 
 For a fixed render height, open [720p](http://127.0.0.1:5173/?height=720), [1080p](http://127.0.0.1:5173/?height=1080), [1440p](http://127.0.0.1:5173/?height=1440) or [2160p](http://127.0.0.1:5173/?height=2160). This disables adaptive scaling and can lower frame rates substantially. Remove the query string to restore automatic resolution.
 
