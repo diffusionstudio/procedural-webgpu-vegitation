@@ -1,0 +1,11 @@
+{
+  "name": "ravine",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir public/pkg target/wasm32-unknown-unknown/release/ravine.wasm && node bundle.mjs",
+    "dev": "npm start",
+    "start": "npm run build && node serve.mjs",
+    "serve": "node serve.mjs",
+    "test": "cargo test --release"
+  }
+}

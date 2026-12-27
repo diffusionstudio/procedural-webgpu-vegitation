@@ -192,7 +192,9 @@ I would simulate
 
 These effects would remain subtle. Their purpose is to reproduce the optical characteristics of real footage.
 
-## 9. Achieving 60 fps in WebGPU (soft target)
+## 9. Achieving 60 fps in WebGPU at 720p or lower (soft target)
+
+Prioritize photorealism throughout the flyable volume, including underwater. Aim for 60 fps at 1280 × 720 or lower as a secondary goal. Allow dynamic resolution below 720p in the frame-rate profile. On faster GPUs the scene should scale to higher resolutions while maintaining interactive frame times.
 
 The central optimization principle would be generating detail according to its projected size on screen.
 

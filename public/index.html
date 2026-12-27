@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070e08">
+  <link rel="icon" href="data:,">
+  <title>Ravine</title>
+  <style>
+    * {box-sizing:border-box}
+    html,body,canvas {margin:0;width:100%;height:100%;display:block;overflow:hidden;background:#070e08}
+    canvas {cursor:none;touch-action:none}
+    body {color:#faf9e9;font:16px/1.5 system-ui,sans-serif}
+    main {
+      --inset:clamp(28px,8vw,180px);
+      position:fixed;inset:0;isolation:isolate;overflow:auto;
+      background:#0d2118;
+    }
+    #preview {
+      position:fixed;z-index:-2;top:50%;left:-2%;width:136%;height:135%;
+      object-fit:cover;transform:translateY(-50%);filter:blur(4px);
+    }
+    main::before {
+      content:"";position:fixed;inset:0;z-index:-1;
+      background:linear-gradient(90deg,rgba(4,17,13,.89),rgba(4,17,13,.60) 30%,transparent 68%),
+        linear-gradient(0deg,rgba(3,14,11,.88),transparent 30%,rgba(9,24,16,.09));
+    }
+    .content {
+      min-height:100%;padding:clamp(24px,6vh,80px) var(--inset);
+      display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+    }
+    section {margin:auto 0;width:fit-content;max-width:100%}
+    .frond {display:block;width:clamp(51px,6vw,88px);color:#e0edb8}
+    h1 {
+      font:normal clamp(72px,min(13vw,23vh),220px)/1 Georgia,"Times New Roman",serif;
+      letter-spacing:-.065em;margin:8px 0 clamp(28px,5vh,60px) -.043em;
+    }
+    .actions {min-height:54px}
+    #loading {width:min(100%,360px);padding-top:4px}
+    .caption {display:flex;justify-content:space-between;gap:12px;font-size:15px}
+    #percent {font-variant-numeric:tabular-nums;color:#e0edb8}
+    .track {height:3px;background:#ffffff40;margin-top:14px;border-radius:4px;overflow:hidden}
+    #bar {height:100%;background:#dfefb2;transform:scaleX(.02);transform-origin:left}
+    button {
+      font:600 16px system-ui,sans-serif;cursor:pointer;border:none;border-radius:32px;
+      padding:0 24px 0 28px;height:54px;background:#e4efc8;color:#14251c;
+    }
+    button svg {vertical-align:middle;margin-left:32px;transition:transform .2s}
+    button:hover {background:#f8ffe7}
+    button:hover svg {transform:translateX(4px)}
+    button:focus-visible {outline:2px solid currentColor;outline-offset:-6px}
+    #error {max-width:340px}
+    footer {display:flex;flex-wrap:wrap;gap:14px clamp(20px,3vw,54px);font-size:14px}
+    footer span {display:flex;align-items:center;gap:4px}
+    kbd {
+      font:500 12px/24px system-ui,sans-serif;text-align:center;min-width:26px;
+      padding:0 6px;border:1px solid #faf9e970;border-radius:5px;background:#ffffff0a;
+    }
+    footer :is(kbd:last-of-type,svg) {margin-right:6px}
+    @media (max-aspect-ratio: 5/4) {
+      #preview {width:106%;height:106%;object-position:40% center}
+      main::before {background:linear-gradient(0deg,#03100cef,rgba(4,17,13,.45) 60%,transparent)}
+      h1 {font-size:min(24vw,20vh)}
+      footer {gap:12px 20px}
+    }
+    @media (max-width:600px) {
+      footer {display:grid;grid-template-columns:auto auto;justify-content:start;font-size:13px}
+      .caption {font-size:14px}
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      #bar {transition:transform .35s ease-out}
+    }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Rainforest ravine" inert></canvas>
+  <main aria-labelledby="title">
+    <img id="preview" src="./preview.jpg" fetchpriority="high" alt="">
+    <div class="content">
+      <section>
+        <svg class="frond" aria-hidden="true" viewBox="0 0 90 60" fill="currentColor">
+          <path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 58Q31 22 75 10"/>
+          <path d="M13 46Q10 32 22 19Q22 34 13 46M24 36Q21 20 35 10Q33 24 24 36M36 28Q36 13 49 6Q46 18 36 28M49 20Q53 8 64 4Q59 14 49 20M62 15Q73 3 88 6Q78 13 62 15M13 46Q27 40 42 46Q27 51 13 46M24 36Q37 31 52 38Q38 41 24 36M36 28Q49 23 62 31Q48 33 36 28M49 20Q62 17 71 24Q59 25 49 20M62 15Q72 12 81 18Q71 20 62 15"/>
+        </svg>
+        <h1 id="title">Ravine</h1>
+        <div class="actions">
+          <div id="loading">
+            <div class="caption"><span role="status" id="stage">Loading scene</span><span id="percent">2%</span></div>
+            <div class="track" role="progressbar" aria-labelledby="stage" aria-valuenow="2"><div id="bar"></div></div>
+          </div>
+          <p role="alert" id="error" hidden></p>
+          <button hidden><span>Enter scene</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+        </div>
+      </section>
+      <footer aria-label="Controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+        <span><svg width="19" height="26" viewBox="0 0 19 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-label="Mouse"><rect x="1" y="1" width="17" height="24" rx="8.5"/><path d="M9.5 6v5"/></svg> Look</span>
+        <span><kbd>Space</kbd> Rise</span>
+        <span><kbd>Shift</kbd> Descend</span>
+        <span><kbd>Esc</kbd> Menu</span>
+      </footer>
+    </div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

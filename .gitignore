@@ -1,0 +1,4 @@
+/target
+/public/pkg
+.DS_Store
+/node_modules
