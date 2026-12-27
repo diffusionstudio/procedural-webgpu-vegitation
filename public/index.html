@@ -52,6 +52,9 @@
       letter-spacing:-.04em;margin:8px 0 clamp(28px,5vh,60px) -.043em;
     }
     .actions {min-height:54px}
+    #desktop-required {max-width:360px;text-wrap:pretty}
+    #desktop-required h2 {margin:0 0 6px;font-size:20px;color:#e0edb8}
+    #desktop-required p {margin:0}
     #loading {width:min(100%,360px);padding-top:4px}
     .caption {display:flex;justify-content:space-between;gap:12px;font-size:15px}
     #percent {font-variant-numeric:tabular-nums;color:#e0edb8}
@@ -66,6 +69,7 @@
     button:hover svg {transform:translateX(4px)}
     button:focus-visible {outline:2px solid currentColor;outline-offset:-6px}
     #error {max-width:340px}
+    footer[hidden] {display:none}
     footer {display:flex;flex-wrap:wrap;gap:14px clamp(20px,3vw,54px);font-size:14px}
     footer span {display:flex;align-items:center;gap:4px}
     kbd {
@@ -100,7 +104,11 @@
         </svg>
         <h1 id="title">Ravine</h1>
         <div class="actions">
-          <div id="loading">
+          <div id="desktop-required" hidden>
+            <h2>Desktop required</h2>
+            <p>Ravine requires a powerful computer with hardware-accelerated WebGPU, a keyboard and a mouse.</p>
+          </div>
+          <div id="loading" hidden>
             <div class="caption"><span role="status" id="stage">Loading scene</span><span id="percent">2%</span></div>
             <div class="track" role="progressbar" aria-labelledby="stage" aria-valuenow="2"><div id="bar"></div></div>
           </div>
@@ -108,7 +116,7 @@
           <button hidden><span>Enter scene</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
         </div>
       </section>
-      <footer aria-label="Controls">
+      <footer aria-label="Controls" hidden>
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
         <span><svg width="19" height="26" viewBox="0 0 19 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-label="Mouse"><rect x="1" y="1" width="17" height="24" rx="8.5"/><path d="M9.5 6v5"/></svg> Look</span>
         <span><kbd>Space</kbd> Rise</span>

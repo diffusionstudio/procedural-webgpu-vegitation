@@ -93,8 +93,24 @@ function edgeTurn(position, size, delta) {
   return Math.sign(delta) * Math.max(0, 1 - distance / margin)
 }
 
+function isPhoneOrTablet() {
+  const { userAgentData, userAgent, platform, maxTouchPoints } = navigator
+  if (userAgentData?.mobile || userAgentData?.platform === 'Android') return true
+  if (/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk\//i.test(userAgent)) return true
+  // iPadOS can identify as a Mac even with a trackpad attached.
+  if (platform === 'MacIntel' && maxTouchPoints > 1) return true
+  // Catch touch-only tablets in desktop mode without excluding touchscreen laptops.
+  return maxTouchPoints > 0 && matchMedia('(pointer: coarse) and (not (any-pointer: fine))').matches
+}
+
 async function start() {
+  if (isPhoneOrTablet()) {
+    document.querySelector('#desktop-required').hidden = false
+    return
+  }
+  menu.querySelector('footer').hidden = false
   if (!navigator.gpu) throw Error('WebGPU unavailable')
+  loading.hidden = false
   resize()
   const { default: init, Ravine } = await import('./pkg/ravine.js')
   await init()
